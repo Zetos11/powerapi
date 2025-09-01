@@ -68,6 +68,16 @@ class ConfigValidator:
                 logging.error("stream mode cannot be used for csv input")
                 raise NotAllowedArgumentValueException("Stream mode cannot be used for csv input")
 
+            if input_config['type'] == 'terminal':
+                logging.error("terminal isn't allowed as input type")
+                raise NotAllowedArgumentValueException("Terminal isn't allowed as input type and can only be used as an output type")
+
+        for output_id in config['output']:
+            output_config = config['output'][output_id]
+            if output_config['type'] == 'terminal' and config['stream']:
+                logging.error("stream mode cannot be used for terminal input")
+                raise NotAllowedArgumentValueException("Stream mode cannot be used for terminal output")
+
         if 'pre-processor' in config:
             for pre_processor_id in config['pre-processor']:
                 pre_processor_config = config['pre-processor'][pre_processor_id]
