@@ -30,6 +30,7 @@ import sys
 from datetime import datetime, timezone
 from io import StringIO
 from powerapi.database.terminal import TerminalOutput
+from report import PowerReport
 
 
 class TestTerminalOutput:
@@ -65,21 +66,33 @@ class TestTerminalOutput:
         app2_avg_power = (lines['testPowerReport'][6]['power'] + lines['testPowerReport'][7]['power'] + lines['testPowerReport'][8]['power'])/3
         app3_avg_power = (lines['testPowerReport'][9]['power'] + lines['testPowerReport'][10]['power'] + lines['testPowerReport'][11]['power'])/3
 
-        print("------------------ Terminal Output ------------------")
+        reports_list = []
 
-        print(app1_avg_power)
-        print(app2_avg_power)
-        print(app3_avg_power)
+        for i in lines['testPowerReport']:
+            report = PowerReport(
+                timestamp=datetime.fromtimestamp(i['timestamp'] / 1000, timezone.utc),
+                sensor=i['sensor'],
+                target=i['target'],
+                power=i['power'],
+                metadata=
+                {
+                    'socket': i['socket'],
+                    'formula': i['formula'],
+                    'ratio': i['ratio'],
+                    'scope': i['scope']
+                }
+            )
+            reports_list.append(report)
 
         output = StringIO()
         sys.stdout = output
-        TerminalOutput.write(lines)
+        TerminalOutput.write(self, reports = iter(reports_list))
         sys.stdout = sys.__stdout__
         output = output.getvalue().split('\n')
-        for i in output:
-            print(i)
+        assert(str(app2_avg_power) and 'app2' in output[0])
+        assert(str(app3_avg_power) and 'app3' in output[1])
+        assert(str(app1_avg_power) and 'app1' in output[2])
 
-        #assert()
 
 
 
