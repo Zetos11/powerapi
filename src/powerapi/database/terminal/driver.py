@@ -27,8 +27,11 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 from abc import ABC
+from typing import Iterable
 
+from powerapi.database.exceptions import WriteFailed
 from powerapi.database.driver import WritableDatabase
+from report import power_report
 
 
 class TerminalOutput(WritableDatabase, ABC):
@@ -36,5 +39,31 @@ class TerminalOutput(WritableDatabase, ABC):
     Terminal output database driver.
     Allow to show reports in terminal.
     """
+    def write(self, reports: Iterable[power_report]) -> None:
+        """
+        Write a summary of the reports in the console.
+        :param reports: Iterable of reports
+        :raise: WriteFailed if the operation fails
+        """
+        data = {}
+        try:
+            for report in reports:
+                if not report.target in data and not report.metadata.get('ratio') == 1.0:
+                    data[report.target] = []
+                if not report.metadata.get('ratio') == 1.0:
+                    data[report.target].append(report.power)
 
-pass
+            #print(f'Power estimation ranking per target:')
+
+            for target in data:
+                data[target] = sum(data[target]) / len(data[target])
+
+            data_order = {k: v for k, v in sorted(data.items(), key=lambda item: item[1], reverse=True)}
+
+            for target in data_order:
+                print(f' - {target}: {data_order[target]}')
+
+
+
+        except OSError as exn:
+            raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn
