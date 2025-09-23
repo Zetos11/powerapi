@@ -45,25 +45,62 @@ class TerminalOutput(WritableDatabase, ABC):
         :param reports: Iterable of reports
         :raise: WriteFailed if the operation fails
         """
-        data = {}
-        try:
-            for report in reports:
-                if not report.target in data and not report.metadata.get('ratio') == 1.0:
-                    data[report.target] = []
-                if not report.metadata.get('ratio') == 1.0:
-                    data[report.target].append(report.power)
+        option = 'complete'
+        data_power = {}
+        data_time = {}
 
-            #print(f'Power estimation ranking per target:')
+        if option == 'complete':
+            try:
+                for report in reports:
+                    if not report.target in data_power and not report.metadata.get('ratio') == 1.0:
+                        data_power[report.target] = []
+                        data_time[report.target] = []
+                    if not report.metadata.get('ratio') == 1.0:
+                        data_power[report.target].append(report.power)
+                        data_time[report.target].append(report.timestamp)
 
-            for target in data:
-                data[target] = sum(data[target]) / len(data[target])
+                print(f'Power estimation ranking per target')
+                print('----------------------------------')
+                print('Ranking   Target            Avg Power (W)        Time Span (s)')
 
-            data_order = {k: v for k, v in sorted(data.items(), key=lambda item: item[1], reverse=True)}
+                for target in data_power:
+                    data_power[target] = sum(data_power[target]) / len(data_power[target])
+                    data_time[target] = (max(data_time[target]) - min(data_time[target])).total_seconds()
 
-            for target in data_order:
-                print(f' - {target}: {data_order[target]}')
+                data_order = {k: v for k, v in sorted(data_power.items(), key=lambda item: item[1], reverse=True)}
+
+                rank = 1
+                for target in data_order:
+                    print(f'{rank}   {target}            {data_order[target]}        {data_time[target]}')
+                    rank += 1
+
+            except OSError as exn:
+                raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn
+
+        else:
+            try:
+                for report in reports:
+                    if not report.target in data_power and not report.metadata.get('ratio') == 1.0:
+                        data_power[report.target] = []
+                    if not report.metadata.get('ratio') == 1.0:
+                        data_power[report.target].append(report.power)
+
+                print(f'Ranking of the five most power hungry targets')
+                print('----------------------------------')
+                print('Ranking   Target            Avg Power (W)')
+
+                for target in data_power:
+                    data_power[target] = sum(data_power[target]) / len(data_power[target])
+
+                data_order = {k: v for k, v in sorted(data_power.items(), key=lambda item: item[1], reverse=True)}
+
+                rank = 1
+                for target in data_order:
+                    if not rank <= 5:
+                        break
+                    print(f'{rank}   {target}            {data_order[target]}')
+                    rank += 1
 
 
-
-        except OSError as exn:
-            raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn
+            except OSError as exn:
+                raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn

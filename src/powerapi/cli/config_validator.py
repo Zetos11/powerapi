@@ -78,6 +78,10 @@ class ConfigValidator:
                 logging.error("stream mode cannot be used for terminal input")
                 raise NotAllowedArgumentValueException("Stream mode cannot be used for terminal output")
 
+            if output_config['type'] == 'terminal' and 'model'!= 'PowerReport':
+                logging.error("terminal output only supports PowerReport model")
+                raise NotAllowedArgumentValueException("Terminal output only supports PowerReport model")
+
         if 'pre-processor' in config:
             for pre_processor_id in config['pre-processor']:
                 pre_processor_config = config['pre-processor'][pre_processor_id]
