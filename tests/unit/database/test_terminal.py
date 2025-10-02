@@ -86,7 +86,9 @@ class TestTerminalOutput:
 
         output = StringIO()
         sys.stdout = output
-        TerminalOutput.write(self, reports = iter(reports_list))
+        db = TerminalOutput()
+        db.write(self, reports = iter(reports_list))
+        db.disconnect()
         sys.stdout = sys.__stdout__
         output = output.getvalue().split('\n')
         assert(str(app2_avg_power) and 'app2' in output[1])
