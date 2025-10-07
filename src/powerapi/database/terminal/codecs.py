@@ -27,21 +27,21 @@
 # OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 # OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-from datetime import datetime, timezone
-
 from powerapi.database.codec import CodecOptions, ReportDecoder, ReportDecoderRegistry
 from powerapi.report import PowerReport
 
-_SourcedCsvRowsType = dict[str, list[dict[str, str]]]  # filename, rows (column name, value)
-
-class PowerReportDecoder(ReportDecoder[PowerReport, _SourcedCsvRowsType]):
+class PowerReportDecoder(ReportDecoder[PowerReport, None]):
     """
     Power Report encoder for the CSV database.
     """
 
     @staticmethod
-    def encode(report: PowerReport, opts: CodecOptions | None = None) -> []:
-        return []
+    def encode(report: PowerReport, opts: CodecOptions | None = None) -> None:
+        """
+        Encode method for a PowerReport which is not needed yet.
+        """
+        # Not implemented as TerminalOutput does not require encoding
+
 
 class ReportDecoders(ReportDecoderRegistry):
     """
@@ -50,4 +50,3 @@ class ReportDecoders(ReportDecoderRegistry):
     """
 
 ReportDecoders.register(PowerReport, PowerReportDecoder)
-

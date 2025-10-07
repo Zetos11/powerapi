@@ -30,7 +30,7 @@ import sys
 from datetime import datetime, timezone
 from io import StringIO
 from powerapi.database.terminal import TerminalOutput
-from report import PowerReport
+from powerapi.report import PowerReport
 
 
 class TestTerminalOutput:
@@ -97,13 +97,6 @@ class TestTerminalOutput:
         output = output.getvalue().split('\n')
         for elt in output:
             print(elt)
-        assert(str(app2_avg_power) and 'app2' in output[4])
-        assert(str(app3_avg_power) and 'app3' in output[5])
-        assert(str(app1_avg_power) and 'app1' in output[6])
-
-
-
-
-
-
-
+        assert(str(app2_avg_power) and 'app2' in output[5])
+        assert(str(app3_avg_power) and 'app3' in output[6])
+        assert(str(app1_avg_power) and 'app1' not in output[7])

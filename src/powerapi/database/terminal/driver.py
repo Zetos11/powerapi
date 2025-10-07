@@ -32,7 +32,7 @@ from typing import Iterable
 from powerapi.database.terminal.codecs import ReportDecoders
 from powerapi.database.exceptions import WriteFailed, ConnectionFailed
 from powerapi.database.driver import WritableDatabase
-from report import power_report, Report
+from powerapi.report import power_report, Report
 
 
 class TerminalOutput(WritableDatabase, ABC):
@@ -57,7 +57,8 @@ class TerminalOutput(WritableDatabase, ABC):
         except OSError as exn:
             raise ConnectionFailed(f'Failed to connect the terminal output: {exn}') from exn
 
-    def supported_write_types(self) -> Iterable[type[Report]]:
+    @staticmethod
+    def supported_write_types() -> Iterable[type[Report]]:
         """
         Return the report types that can be printed in the terminal.
         :return: Iterable of report types
@@ -91,15 +92,16 @@ class TerminalOutput(WritableDatabase, ABC):
         Disconnect the terminal output database driver and print out the result in the terminal
         """
         try:
-            print(f'\nPower estimation ranking per target')
+            print('\nPower estimation ranking per target')
             print('------------------------------------------------------------------')
             print('Ranking    Target               Avg Power (W)        Time Span (s)')
+            print('------------------------------------------------------------------')
 
             for target in self.data_power:
                 self.data_power[target] = sum(self.data_power[target]) / len(self.data_power[target])
                 self.data_time[target] = (max(self.data_time[target]) - min(self.data_time[target])).total_seconds()
 
-            data_order = {k: v for k, v in sorted(self.data_power.items(), key=lambda item: item[1], reverse=True)}
+            data_order = dict(sorted(self.data_power.items(), key=lambda item: item[1], reverse=True))
 
             rank = 1
             for target in data_order:
