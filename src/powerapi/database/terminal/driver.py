@@ -29,9 +29,10 @@
 from abc import ABC
 from typing import Iterable
 
-from powerapi.database.exceptions import WriteFailed
+from powerapi.database.terminal.codecs import ReportDecoders
+from powerapi.database.exceptions import WriteFailed, ConnectionFailed
 from powerapi.database.driver import WritableDatabase
-from report import power_report
+from report import power_report, Report
 
 
 class TerminalOutput(WritableDatabase, ABC):
@@ -39,68 +40,72 @@ class TerminalOutput(WritableDatabase, ABC):
     Terminal output database driver.
     Allow to show reports in terminal.
     """
+    def __init__(self) -> None:
+        super().__init__()
+        self.data_power = None
+        self.data_time = None
+
+    def connect(self) -> None:
+        """
+        Connect the terminal output database driver.
+        :raise: ConnectionFailed if the operation fails
+        """
+        try:
+            self.data_power = {}
+            self.data_time = {}
+
+        except OSError as exn:
+            raise ConnectionFailed(f'Failed to connect the terminal output: {exn}') from exn
+
+    def supported_write_types(self) -> Iterable[type[Report]]:
+        """
+        Return the report types that can be printed in the terminal.
+        :return: Iterable of report types
+        """
+        return ReportDecoders.supported_types()
+
+
     def write(self, reports: Iterable[power_report]) -> None:
         """
-        Write a summary of the reports in the console.
+        Save the reports for future print.
         :param reports: Iterable of reports
         :raise: WriteFailed if the operation fails
         """
         option = 'complete'
-        data_power = {}
-        data_time = {}
 
         if option == 'complete':
             try:
                 for report in reports:
-                    if not report.target in data_power and not report.metadata.get('ratio') == 1.0:
-                        data_power[report.target] = []
-                        data_time[report.target] = []
+                    if not report.target in self.data_power and not report.metadata.get('ratio') == 1.0:
+                        self.data_power[report.target] = []
+                        self.data_time[report.target] = []
                     if not report.metadata.get('ratio') == 1.0:
-                        data_power[report.target].append(report.power)
-                        data_time[report.target].append(report.timestamp)
-
-                print(f'Power estimation ranking per target')
-                print('----------------------------------')
-                print('Ranking   Target            Avg Power (W)        Time Span (s)')
-
-                for target in data_power:
-                    data_power[target] = sum(data_power[target]) / len(data_power[target])
-                    data_time[target] = (max(data_time[target]) - min(data_time[target])).total_seconds()
-
-                data_order = {k: v for k, v in sorted(data_power.items(), key=lambda item: item[1], reverse=True)}
-
-                rank = 1
-                for target in data_order:
-                    print(f'{rank}   {target}            {data_order[target]}        {data_time[target]}')
-                    rank += 1
+                        self.data_power[report.target].append(report.power)
+                        self.data_time[report.target].append(report.timestamp)
 
             except OSError as exn:
-                raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn
+                raise WriteFailed(f'Failed to save reports: {exn}') from exn
 
-        else:
-            try:
-                for report in reports:
-                    if not report.target in data_power and not report.metadata.get('ratio') == 1.0:
-                        data_power[report.target] = []
-                    if not report.metadata.get('ratio') == 1.0:
-                        data_power[report.target].append(report.power)
+    def disconnect(self) -> None:
+        """
+        Disconnect the terminal output database driver and print out the result in the terminal
+        """
+        try:
+            print(f'\nPower estimation ranking per target')
+            print('------------------------------------------------------------------')
+            print('Ranking    Target               Avg Power (W)        Time Span (s)')
 
-                print(f'Ranking of the five most power hungry targets')
-                print('----------------------------------')
-                print('Ranking   Target            Avg Power (W)')
+            for target in self.data_power:
+                self.data_power[target] = sum(self.data_power[target]) / len(self.data_power[target])
+                self.data_time[target] = (max(self.data_time[target]) - min(self.data_time[target])).total_seconds()
 
-                for target in data_power:
-                    data_power[target] = sum(data_power[target]) / len(data_power[target])
+            data_order = {k: v for k, v in sorted(self.data_power.items(), key=lambda item: item[1], reverse=True)}
 
-                data_order = {k: v for k, v in sorted(data_power.items(), key=lambda item: item[1], reverse=True)}
+            rank = 1
+            for target in data_order:
+                line = '{:<10} {:<20} {:<20} {:<20}' .format(rank, target, data_order[target], self.data_time[target])
+                print(line)
+                rank += 1
 
-                rank = 1
-                for target in data_order:
-                    if not rank <= 5:
-                        break
-                    print(f'{rank}   {target}            {data_order[target]}')
-                    rank += 1
-
-
-            except OSError as exn:
-                raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn
+        except OSError as exn:
+            raise WriteFailed(f'Failed to write reports to the console: {exn}') from exn

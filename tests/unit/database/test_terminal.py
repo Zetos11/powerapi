@@ -95,9 +95,11 @@ class TestTerminalOutput:
         db.disconnect()
         sys.stdout = sys.__stdout__
         output = output.getvalue().split('\n')
-        assert(str(app2_avg_power) and 'app2' in output[1])
-        assert(str(app3_avg_power) and 'app3' in output[2])
-        assert(str(app1_avg_power) and 'app1' in output[3])
+        for elt in output:
+            print(elt)
+        assert(str(app2_avg_power) and 'app2' in output[4])
+        assert(str(app3_avg_power) and 'app3' in output[5])
+        assert(str(app1_avg_power) and 'app1' in output[6])
 
 
 
