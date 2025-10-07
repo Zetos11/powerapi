@@ -41,9 +41,12 @@ class TestTerminalOutput:
         """
         Test to verify the output of the terminal option.
         """
+        size = 2 # number of applications to display
         ts1 = int(datetime.now(timezone.utc).timestamp() * 1000)  # milliseconds
         ts2 = ts1 + 500
         ts3 = ts2 + 500
+
+        # Sample data simulating power reports from different applications and RAPL
         lines = {'testPowerReport': [
             {'timestamp': ts1, 'sensor': 'pytest', 'target': 'rapl', 'power': 42.0, 'socket': '0', 'formula': 'RAPL_ENERGY_PKG', 'ratio': 1.0, 'scope': 'cpu'},
             {'timestamp': ts2, 'sensor': 'pytest', 'target': 'rapl', 'power': 43.0, 'socket': '0', 'formula': 'RAPL_ENERGY_PKG', 'ratio': 1.0, 'scope': 'cpu'},
@@ -85,9 +88,10 @@ class TestTerminalOutput:
             reports_list.append(report)
 
         output = StringIO()
-        sys.stdout = output
-        db = TerminalOutput()
-        db.write(self, reports = iter(reports_list))
+        sys.stdout = output # Redirect stdout to capture the terminal output
+        db = TerminalOutput() # Instantiate the terminal output driver
+        db.connect()
+        db.write(reports = iter(reports_list))
         db.disconnect()
         sys.stdout = sys.__stdout__
         output = output.getvalue().split('\n')
