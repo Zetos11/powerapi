@@ -44,6 +44,7 @@ class TerminalOutput(WritableDatabase, ABC):
         super().__init__()
         self.data_power = None
         self.data_time = None
+        self.max_size = 0
 
     def connect(self) -> None:
         """
@@ -72,20 +73,17 @@ class TerminalOutput(WritableDatabase, ABC):
         :param reports: Iterable of reports
         :raise: WriteFailed if the operation fails
         """
-        option = 'complete'
+        try:
+            for report in reports:
+                if not report.target in self.data_power and not report.metadata.get('ratio') == 1.0:
+                    self.data_power[report.target] = []
+                    self.data_time[report.target] = []
+                if not report.metadata.get('ratio') == 1.0:
+                    self.data_power[report.target].append(report.power)
+                    self.data_time[report.target].append(report.timestamp)
 
-        if option == 'complete':
-            try:
-                for report in reports:
-                    if not report.target in self.data_power and not report.metadata.get('ratio') == 1.0:
-                        self.data_power[report.target] = []
-                        self.data_time[report.target] = []
-                    if not report.metadata.get('ratio') == 1.0:
-                        self.data_power[report.target].append(report.power)
-                        self.data_time[report.target].append(report.timestamp)
-
-            except OSError as exn:
-                raise WriteFailed(f'Failed to save reports: {exn}') from exn
+        except OSError as exn:
+            raise WriteFailed(f'Failed to save reports: {exn}') from exn
 
     def disconnect(self) -> None:
         """
@@ -105,6 +103,8 @@ class TerminalOutput(WritableDatabase, ABC):
 
             rank = 1
             for target in data_order:
+                if self.max_size != 0 and rank > self.max_size:
+                    break
                 line = '{:<10} {:<20} {:<20} {:<20}' .format(rank, target, data_order[target], self.data_time[target])
                 print(line)
                 rank += 1
