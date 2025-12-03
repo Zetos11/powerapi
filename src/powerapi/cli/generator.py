@@ -31,6 +31,7 @@ import logging
 import sys
 from collections.abc import Callable
 
+from database import TerminalOutput
 from powerapi.actor import Actor
 from powerapi.database import CSVInput, CSVOutput
 from powerapi.database import JsonInput, JsonOutput
@@ -324,6 +325,14 @@ class PusherGenerator(DBActorGenerator):
         """
         return Prometheus(conf['model'], conf['addr'], conf['port'], gen_tag_list(conf))
 
+    @staticmethod
+    def _terminal_database_factory(conf: dict) -> WritableDatabase:
+        """
+        Terminal output database factory method.
+        """
+
+        return TerminalOutput(conf['max_size'])
+
     def __init__(self):
         super().__init__('output')
 
@@ -333,6 +342,7 @@ class PusherGenerator(DBActorGenerator):
         self.add_db_factory('influxdb2', self._influxdb2_database_factory)
         self.add_db_factory('opentsdb', self._opentsdb_database_factory)
         self.add_db_factory('prometheus', self._prometheus_database_factory)
+        self.add_db_factory('terminal', self._terminal_database_factory)
 
     def _actor_factory(self, actor_name: str, main_config: dict, component_config: dict) -> PusherActor:
         """

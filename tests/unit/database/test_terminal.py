@@ -89,9 +89,8 @@ class TestTerminalOutput:
 
         output = StringIO()
         sys.stdout = output # Redirect stdout to capture the terminal output
-        db = TerminalOutput() # Instantiate the terminal output driver
+        db = TerminalOutput(size) # Instantiate the terminal output driver
         db.connect()
-        db.max_size = size
         db.write(reports = iter(reports_list))
         db.disconnect()
         sys.stdout = sys.__stdout__

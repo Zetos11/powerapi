@@ -40,11 +40,11 @@ class TerminalOutput(WritableDatabase, ABC):
     Terminal output database driver.
     Allow to show reports in terminal.
     """
-    def __init__(self) -> None:
+    def __init__(self, max_size: str) -> None:
         super().__init__()
         self.data_power = None
         self.data_time = None
-        self.max_size = 0
+        self.max_size = max_size
 
     def connect(self) -> None:
         """
